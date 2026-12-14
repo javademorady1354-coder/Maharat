@@ -1,6 +1,7 @@
 package ir.maharat.zendegi
 
 import android.os.Bundle
+import org.json.JSONObject
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
@@ -18,37 +19,113 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-data class Lesson(val number: Int, val title: String, val summary: String)
-private val lessons = listOf(
- Lesson(166,"اقتصاد مقاومتی و تاب‌آوری اقتصادی","شناخت تاب‌آوری اقتصادی و مدیریت سنجیده منابع."),
- Lesson(167,"مالیات، خدمات عمومی و مسئولیت شهروندی","آشنایی با مالیات و نقش آن در تأمین خدمات عمومی."),
- Lesson(168,"کسب‌وکارهای کوچک و اقتصاد محلی","شناخت کسب‌وکارهای محلی و نقش آن‌ها در اشتغال."),
- Lesson(169,"تجارت داخلی و بین‌المللی و نقش آن در اقتصاد","آشنایی با مبادله کالا و خدمات."),
- Lesson(170,"کار گروهی، تعاونی‌ها و مشارکت اقتصادی","یادگیری همکاری و تصمیم‌گیری جمعی."),
- Lesson(171,"سواد بیمه و مدیریت خطرهای مالی","آشنایی با مفهوم بیمه و مدیریت خطر."),
- Lesson(172,"آشنایی با بازار سرمایه و سرمایه‌گذاری مسئولانه","شناخت مقدماتی ریسک و تصمیم‌گیری آگاهانه."),
- Lesson(173,"کار، تولید و ارزش‌آفرینی در جامعه","درک ارزش کار مفید و تولید."),
- Lesson(174,"بهره‌وری و استفاده درست از منابع","استفاده سنجیده از زمان و منابع."),
- Lesson(175,"فقر، نابرابری اقتصادی و عدالت اجتماعی","شناخت عوامل نابرابری و عدالت اجتماعی.")
+data class LessonSection(val heading: String, val body: String)
+data class Lesson(
+    val number: Int,
+    val title: String,
+    val intro: String,
+    val sections: List<LessonSection>,
+    val activity: String,
+    val questions: List<String>,
+    val answers: List<String>
 )
-class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { AppScreen() } } }
-@Composable fun AppScreen() {
- var query by remember { mutableStateOf("") }; var selected by remember { mutableStateOf<Lesson?>(null) }; var dark by remember { mutableStateOf(false) }
- MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-  Surface(Modifier.fillMaxSize()) {
-   if (selected == null) Column(Modifier.fillMaxSize().padding(18.dp)) {
-    Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("مهارت‌های زندگی امروز",fontSize=25.sp,fontWeight=FontWeight.Bold); Text("آموزش کاربردی برای زندگی آگاهانه") }; Switch(dark,{dark=it}) }
-    Spacer(Modifier.height(14.dp))
-    OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),placeholder={Text("جست‌وجوی درس")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
-    Text("ادامه دوره؛ درس ۱۶۶ به بعد",Modifier.padding(top=14.dp),fontWeight=FontWeight.Bold)
-    LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(vertical=10.dp)) { items(lessons.filter { it.title.contains(query,true) || it.number.toString().contains(query) }) { item -> Card(Modifier.fillMaxWidth().clickable { selected=item }) { Column(Modifier.padding(15.dp)) { Text("درس "+item.number,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold); Text(item.title,fontWeight=FontWeight.SemiBold,fontSize=17.sp); Text(item.summary) } } } }
-   } else Column(Modifier.fillMaxSize().padding(20.dp)) {
-    IconButton(onClick={selected=null}) { Icon(Icons.Default.ArrowBack,"بازگشت") }
-    Text("درس "+selected!!.number,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
-    Text(selected!!.title,fontSize=24.sp,fontWeight=FontWeight.Bold)
-    Spacer(Modifier.height(16.dp)); Text(selected!!.summary,fontSize=18.sp,lineHeight=29.sp)
-    Text("محتوای کامل آموزشی، مثال‌ها، تمرین‌ها و پرسش‌های مرور در مراحل بعدی افزوده می‌شوند.",Modifier.padding(top=18.dp))
-   }
-  }
- }
+
+class MainActivity : ComponentActivity() {
+    private fun readLessons(): List<Lesson> {
+        val raw = assets.open("lessons.json").bufferedReader().use { it.readText() }
+        val array = JSONObject(raw).getJSONArray("lessons")
+        return (0 until array.length()).map { i ->
+            val item = array.getJSONObject(i)
+            val sectionArray = item.getJSONArray("sections")
+            val sections = (0 until sectionArray.length()).map { j ->
+                val pair = sectionArray.getJSONArray(j)
+                LessonSection(pair.getString(0), pair.getString(1))
+            }
+            val q = item.getJSONArray("questions")
+            val a = item.getJSONArray("answers")
+            Lesson(
+                item.getInt("number"), item.getString("title"), item.getString("intro"),
+                sections, item.getString("activity"),
+                (0 until q.length()).map { q.getString(it) },
+                (0 until a.length()).map { a.getString(it) }
+            )
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val courseLessons = readLessons()
+        setContent { AppScreen(courseLessons) }
+    }
+}
+
+@Composable
+fun AppScreen(lessons: List<Lesson>) {
+    var query by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf<Lesson?>(null) }
+    var dark by remember { mutableStateOf(false) }
+    MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+        Surface(Modifier.fillMaxSize()) {
+            if (selected == null) {
+                Column(Modifier.fillMaxSize().padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("مهارت‌های زندگی امروز", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                            Text("آموزش کاربردی برای زندگی آگاهانه")
+                        }
+                        Switch(checked = dark, onCheckedChange = { dark = it })
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(
+                        value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("جست‌وجوی درس") },
+                        leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true
+                    )
+                    Text("درس‌های ۱۶۶ تا ۱۸۰", Modifier.padding(top = 14.dp), fontWeight = FontWeight.Bold)
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
+                        items(lessons.filter { it.title.contains(query, true) || it.number.toString().contains(query) }) { item ->
+                            Card(Modifier.fillMaxWidth().clickable { selected = item }) {
+                                Column(Modifier.padding(15.dp)) {
+                                    Text("درس " + item.number, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                    Text(item.title, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                                    Text(item.intro, maxLines = 2)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                val lesson = selected!!
+                Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { selected = null }) { Icon(Icons.Default.ArrowBack, "بازگشت") }
+                        Text("بازگشت به فهرست")
+                    }
+                    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                        item {
+                            Text("درس " + lesson.number, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text(lesson.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(12.dp))
+                            Text(lesson.intro, fontSize = 17.sp, lineHeight = 28.sp)
+                        }
+                        items(lesson.sections) { section ->
+                            Text(section.heading, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 5.dp))
+                            Text(section.body, fontSize = 16.sp, lineHeight = 27.sp)
+                        }
+                        item {
+                            Text("تمرین کاربردی", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 20.dp, bottom = 6.dp))
+                            Text(lesson.activity, fontSize = 16.sp, lineHeight = 27.sp)
+                            Text("پرسش‌های مرور", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 20.dp, bottom = 6.dp))
+                        }
+                        items(lesson.questions.indices.toList()) { index ->
+                            Text((index + 1).toString() + ". " + lesson.questions[index], fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                            var showAnswer by remember(lesson.number, index) { mutableStateOf(false) }
+                            TextButton(onClick = { showAnswer = !showAnswer }) { Text(if (showAnswer) "پنهان کردن پاسخ" else "نمایش پاسخ") }
+                            if (showAnswer && index < lesson.answers.size) Text(lesson.answers[index], color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
