@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 
 data class LessonSection(val heading: String, val body: String)
 data class Lesson(
+    val course: String,
     val number: Int,
     val title: String,
     val intro: String,
@@ -31,8 +32,8 @@ data class Lesson(
 )
 
 class MainActivity : ComponentActivity() {
-    private fun readLessons(): List<Lesson> {
-        val raw = assets.open("lessons.json").bufferedReader().use { it.readText() }
+    private fun readLessons(fileName: String, courseName: String): List<Lesson> {
+        val raw = assets.open(fileName).bufferedReader().use { it.readText() }
         val array = JSONObject(raw).getJSONArray("lessons")
         return (0 until array.length()).map { i ->
             val item = array.getJSONObject(i)
@@ -44,7 +45,7 @@ class MainActivity : ComponentActivity() {
             val q = item.getJSONArray("questions")
             val a = item.getJSONArray("answers")
             Lesson(
-                item.getInt("number"), item.getString("title"), item.getString("intro"),
+                courseName, item.getInt("number"), item.getString("title"), item.getString("intro"),
                 sections, item.getString("activity"),
                 (0 until q.length()).map { q.getString(it) },
                 (0 until a.length()).map { a.getString(it) }
@@ -54,7 +55,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val courseLessons = readLessons()
+        val courseLessons = readLessons("lessons.json", "مهارت‌های زندگی امروز") +
+            readLessons("health-lessons.json", "سلامت جسم و روح، حجاب و موسیقی")
         setContent { AppScreen(courseLessons) }
     }
 }
@@ -64,26 +66,35 @@ fun AppScreen(lessons: List<Lesson>) {
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<Lesson?>(null) }
     var dark by remember { mutableStateOf(false) }
+    var selectedCourse by remember { mutableStateOf("مهارت‌های زندگی امروز") }
+    val courseNames = lessons.map { it.course }.distinct()
+    val visibleLessons = lessons.filter { it.course == selectedCourse }
     MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
         Surface(Modifier.fillMaxSize()) {
             if (selected == null) {
                 Column(Modifier.fillMaxSize().padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("مهارت‌های زندگی امروز", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                            Text(selectedCourse, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                             Text("آموزش کاربردی برای زندگی آگاهانه")
                         }
                         Switch(checked = dark, onCheckedChange = { dark = it })
                     }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        courseNames.forEach { name ->
+                            FilterChip(selected = selectedCourse == name, onClick = { selectedCourse = name; selected = null; query = "" }, label = { Text(name, maxLines = 1) })
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("جست‌وجوی درس") },
                         leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true
                     )
-                    Text("درس‌های ۱۶۶ تا ۱۸۰", Modifier.padding(top = 14.dp), fontWeight = FontWeight.Bold)
+                    Text("تعداد درس‌ها: ${visibleLessons.size}", Modifier.padding(top = 14.dp), fontWeight = FontWeight.Bold)
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
-                        items(lessons.filter { it.title.contains(query, true) || it.number.toString().contains(query) }) { item ->
+                        items(visibleLessons.filter { it.title.contains(query, true) || it.number.toString().contains(query) }) { item ->
                             Card(Modifier.fillMaxWidth().clickable { selected = item }) {
                                 Column(Modifier.padding(15.dp)) {
                                     Text("درس " + item.number, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
