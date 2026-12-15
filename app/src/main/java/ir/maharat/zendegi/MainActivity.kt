@@ -192,7 +192,7 @@ fun AppScreen(lessons: List<Lesson>) {
                     }
                     item {
                         OutlinedButton(onClick = { showPlans = true }, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Default.WorkspacePremium, null); Spacer(Modifier.width(8.dp)); Text("مشاهده اشتراک‌ها و قیمت‌ها")
+                            Icon(Icons.Default.Star, null); Spacer(Modifier.width(8.dp)); Text("مشاهده اشتراک‌ها و قیمت‌ها")
                         }
                     }
                     item {
