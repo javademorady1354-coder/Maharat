@@ -117,6 +117,7 @@ fun AppScreen(lessons: List<Lesson>) {
     var selectedTopic by remember { mutableStateOf("همه موضوعات") }
     var dark by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showAds by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("maharat_progress", Context.MODE_PRIVATE) }
     var completed by remember {
@@ -160,6 +161,8 @@ fun AppScreen(lessons: List<Lesson>) {
                     })
             } else if (showAbout) {
                 AboutPage(onBack = { showAbout = false })
+            } else if (showAds) {
+                AdvertisementPage(onBack = { showAds = false })
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -231,6 +234,32 @@ fun AppScreen(lessons: List<Lesson>) {
                             CourseCard("مهارت‌های زندگی امروز", "از مهارت‌های فردی تا دانش، جامعه و آینده",
                                 lifeLessons.size, Icons.Default.School, Color(0xFF4968A8)) {
                                 selectedCourse = "مهارت‌های زندگی امروز"; selectedTopic = "همه موضوعات"
+                            }
+                        }
+
+                        item {
+                            Text("اطلاعات و ارتباط با ما", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedButton(onClick = { showAbout = true }, modifier = Modifier.weight(1f)) {
+                                    Icon(Icons.Default.MenuBook, null); Spacer(Modifier.width(6.dp)); Text("شناسنامه برنامه")
+                                }
+                                Button(onClick = { showAds = true }, modifier = Modifier.weight(1f)) {
+                                    Icon(Icons.Default.Campaign, null); Spacer(Modifier.width(6.dp)); Text("تبلیغات")
+                                }
+                            }
+                        }
+                        item {
+                            Card(Modifier.fillMaxWidth().clickable { showAds = true }, shape = RoundedCornerShape(22.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFFE5F3E8))) {
+                                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Lightbulb, null, tint = Color(0xFF24764A), modifier = Modifier.size(42.dp))
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text("هر روز یک مهارت تازه؛ هر روز یک قدم پیشرفت!", color = Color(0xFF174D35), fontWeight = FontWeight.ExtraBold)
+                                        Text("برای دیدن پیام تبلیغاتی و راه‌های ارتباطی، اینجا را لمس کنید.", color = Color(0xFF285A43), fontSize = 12.sp)
+                                    }
+                                    Icon(Icons.Default.ChevronRight, null, tint = Color(0xFF24764A))
+                                }
                             }
                         }
                         if (query.isNotBlank()) {
@@ -380,6 +409,60 @@ private fun AboutPage(onBack: () -> Unit) {
                 InfoLine("تدوین‌کننده", "جواد مرادی طیولا")
                 InfoLine("نوع برنامه", "آموزشی و مهارت‌محور")
                 InfoLine("محتوا", "آفلاین؛ بدون نیاز به اینترنت")
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AdvertisementPage(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "بازگشت") }
+            Text("تبلیغات و ارتباط با ما", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        }
+        Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF123D65))) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.fillMaxWidth().height(150.dp).background(
+                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                        listOf(Color(0xFF2E86C1), Color(0xFF123D65), Color(0xFF1D665C)),
+                        shape = RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Default.Psychology, null, tint = Color(0xFFFFD66B), modifier = Modifier.size(72.dp))
+                        Text("یادگیری، رشد، زندگی بهتر", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                    }
+                }
+                Text("یک گام به‌سوی زندگی آگاهانه‌تر!", color = Color(0xFFFFD66B), fontSize = 23.sp,
+                    fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                Text("با آموزش‌های کاربردی مهارت‌های فردی و اجتماعی، سلامت جسم و روح و دانستنی‌های زندگی، هر روز توانمندتر شوید. یادگیری را به عادت روزانه تبدیل کنید؛ برای انتخاب‌های بهتر، ارتباط‌های سالم‌تر و آینده‌ای روشن‌تر.", color = Color.White,
+                    fontSize = 16.sp, lineHeight = 28.sp, textAlign = TextAlign.Center)
+                Text("مهارت‌های زندگی امروز؛ همراه شما در مسیر آگاهی و پیشرفت", color = Color(0xFFFFE6A6),
+                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            }
+        }
+        Card(shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("تماس با ما", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp,
+                    color = MaterialTheme.colorScheme.primary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Call, null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text("۰۹۳۵۴۱۷۴۹۳۷", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Text("جواد مرادی", fontSize = 14.sp)
+                    }
+                }
+                Divider()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Send, null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text("ایتا و بله", fontWeight = FontWeight.Bold)
+                        Text("@Yafatematozzahraashfaeelana", fontSize = 14.sp)
+                    }
+                }
             }
         }
     }
