@@ -1,6 +1,8 @@
 package ir.maharat.zendegi
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -247,6 +249,18 @@ fun AppScreen(lessons: List<Lesson>) {
                                     Icon(Icons.Default.Campaign, null); Spacer(Modifier.width(6.dp)); Text("تبلیغات")
                                 }
                             }
+                            OutlinedButton(
+                                onClick = {
+                                    val updateIntent = Intent(Intent.ACTION_VIEW,
+                                        Uri.parse("https://github.com/javademorady1354-coder/Maharat/releases"))
+                                    context.startActivity(updateIntent)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.SystemUpdate, null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("بررسی و دریافت بروزرسانی")
+                            }
                         }
                         item {
                             Card(Modifier.fillMaxWidth().clickable { showAds = true }, shape = RoundedCornerShape(22.dp),
@@ -406,7 +420,6 @@ private fun AboutPage(onBack: () -> Unit) {
                 Divider()
                 InfoLine("تاریخ تولید", "۲۴ آذر ۱۴۰۵")
                 InfoLine("تولیدکننده", "جواد مرادی طیولا")
-                InfoLine("تدوین‌کننده", "جواد مرادی طیولا")
                 InfoLine("نوع برنامه", "آموزشی و مهارت‌محور")
                 InfoLine("محتوا", "آفلاین؛ بدون نیاز به اینترنت")
             }
