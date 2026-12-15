@@ -120,6 +120,7 @@ fun AppScreen(lessons: List<Lesson>) {
     var dark by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showAds by remember { mutableStateOf(false) }
+    var showPlans by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("maharat_progress", Context.MODE_PRIVATE) }
     var completed by remember {
@@ -165,6 +166,8 @@ fun AppScreen(lessons: List<Lesson>) {
                 AboutPage(onBack = { showAbout = false })
             } else if (showAds) {
                 AdvertisementPage(onBack = { showAds = false })
+            } else if (showPlans) {
+                SubscriptionPage(onBack = { showPlans = false })
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -177,6 +180,7 @@ fun AppScreen(lessons: List<Lesson>) {
                                 Text("مهارت‌های زندگی امروز", fontSize = 25.sp, fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.primary)
                                 Text("یاد بگیر، تمرین کن، پیشرفتت را ببین", fontSize = 14.sp)
+                                Text("۲۰ درس رایگان در هر دوره؛ دسترسی کامل با اشتراک", fontSize = 12.sp, color = MaterialTheme.colorScheme.secondary)
                             }
                             IconButton(onClick = { dark = !dark }) {
                                 Icon(if (dark) Icons.Default.LightMode else Icons.Default.DarkMode, "تغییر تم")
@@ -184,6 +188,11 @@ fun AppScreen(lessons: List<Lesson>) {
                             IconButton(onClick = { showAbout = true }) {
                                 Icon(Icons.Default.Info, "شناسنامه برنامه")
                             }
+                        }
+                    }
+                    item {
+                        OutlinedButton(onClick = { showPlans = true }, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Default.WorkspacePremium, null); Spacer(Modifier.width(8.dp)); Text("مشاهده اشتراک‌ها و قیمت‌ها")
                         }
                     }
                     item {
@@ -227,13 +236,13 @@ fun AppScreen(lessons: List<Lesson>) {
                     if (selectedCourse == null) {
                         item { Text("دوره‌های آموزشی", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
                         item {
-                            CourseCard("سلامت جسم و روح", "مراقبت از جسم، روان، اخلاق و روابط سالم",
+                            CourseCard("سلامت جسم و روح", "۲۰ درس رایگان؛ سایر درس‌ها با اشتراک",
                                 healthLessons.size, Icons.Default.Favorite, Color(0xFF287C78)) {
                                 selectedCourse = "سلامت جسم و روح"; selectedTopic = "همه موضوعات"
                             }
                         }
                         item {
-                            CourseCard("مهارت‌های زندگی امروز", "از مهارت‌های فردی تا دانش، جامعه و آینده",
+                            CourseCard("مهارت‌های زندگی امروز", "۲۰ درس رایگان؛ سایر درس‌ها با اشتراک",
                                 lifeLessons.size, Icons.Default.School, Color(0xFF4968A8)) {
                                 selectedCourse = "مهارت‌های زندگی امروز"; selectedTopic = "همه موضوعات"
                             }
@@ -279,7 +288,10 @@ fun AppScreen(lessons: List<Lesson>) {
                         if (query.isNotBlank()) {
                             item { Text("نتایج جست‌وجو در همه دوره‌ها: ${lessons.count { it.matchesSearch(query) }}", fontWeight = FontWeight.Bold) }
                             items(lessons.filter { it.matchesSearch(query) }) { lesson ->
-                                LessonCard(lesson, query, completed.contains("${lesson.course}:${lesson.number}")) { selected = lesson }
+                                val locked = lesson.number > 20
+                                LessonCard(lesson, query, completed.contains("${lesson.course}:${lesson.number}"), locked) {
+                                    if (locked) showPlans = true else selected = lesson
+                                }
                             }
                         }
                     } else {
@@ -308,7 +320,10 @@ fun AppScreen(lessons: List<Lesson>) {
                         }
                         item { Text("درس‌های این بخش: ${filtered.size}", fontWeight = FontWeight.Bold) }
                         items(filtered) { lesson ->
-                            LessonCard(lesson, query, completed.contains("${lesson.course}:${lesson.number}")) { selected = lesson }
+                            val locked = lesson.number > 20
+                            LessonCard(lesson, query, completed.contains("${lesson.course}:${lesson.number}"), locked) {
+                                if (locked) showPlans = true else selected = lesson
+                            }
                         }
                     }
                 }
@@ -340,14 +355,15 @@ private fun CourseCard(title: String, subtitle: String, count: Int,
 }
 
 @Composable
-private fun LessonCard(lesson: Lesson, query: String, done: Boolean, onClick: () -> Unit) {
+private fun LessonCard(lesson: Lesson, query: String, done: Boolean, locked: Boolean = false, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("درس ${lesson.number}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                if (done) Icon(Icons.Default.CheckCircle, "تکمیل شده", tint = Color(0xFF2E9D65))
+                if (locked) Icon(Icons.Default.Lock, "نیازمند اشتراک", tint = MaterialTheme.colorScheme.secondary)
+                else if (done) Icon(Icons.Default.CheckCircle, "تکمیل شده", tint = Color(0xFF2E9D65))
                 else Text(lesson.course, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .6f))
             }
             Text(highlighted(lesson.title, query, Color(0xFFFFE082)), fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -486,5 +502,41 @@ private fun InfoLine(label: String, value: String) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(label, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Text(value, fontSize = 17.sp)
+    }
+}
+
+
+@Composable
+private fun SubscriptionPage(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "بازگشت") }
+            Text("اشتراک و دسترسی کامل", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        }
+        Text("با اشتراک ویژه، همه درس‌های دو دوره و محتوای تازه آینده در دسترس قرار می‌گیرند.", fontSize = 15.sp, lineHeight = 25.sp)
+        PlanCard("یک‌ماهه", "۵۹٬۰۰۰ تومان", "برای شروع")
+        PlanCard("سه‌ماهه", "۱۵۹٬۰۰۰ تومان", "ماهیانه ۵۳٬۰۰۰ تومان")
+        PlanCard("شش‌ماهه", "۲۷۹٬۰۰۰ تومان", "ماهیانه ۴۶٬۵۰۰ تومان")
+        PlanCard("یک‌ساله", "۴۹۹٬۰۰۰ تومان", "ماهیانه حدود ۴۱٬۵۰۰ تومان")
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("دسترسی رایگان", fontWeight = FontWeight.Bold)
+                Text("۲۰ درس نخست هر دوره رایگان است. درس‌های بعدی با اشتراک قابل استفاده خواهند بود.")
+            }
+        }
+        Text("خرید اینترنتی هنوز در این نسخه فعال نیست. این صفحه فقط قیمت‌ها را نمایش می‌دهد و هیچ پرداخت یا فعال‌سازی اشتراکی انجام نمی‌دهد.", color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 21.sp)
+    }
+}
+
+@Composable
+private fun PlanCard(title: String, price: String, note: String) {
+    Card(shape = RoundedCornerShape(18.dp)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("اشتراک $title", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(note, fontSize = 12.sp, color = MaterialTheme.colorScheme.secondary)
+            }
+            Text(price, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = MaterialTheme.colorScheme.primary)
+        }
     }
 }
