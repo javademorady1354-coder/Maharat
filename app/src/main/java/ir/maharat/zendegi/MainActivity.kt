@@ -454,10 +454,15 @@ private fun AdvertisementPage(onBack: () -> Unit) {
         Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF123D65))) {
             Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.fillMaxWidth().height(150.dp).background(
-                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                        listOf(Color(0xFF2E86C1), Color(0xFF123D65), Color(0xFF1D665C)),
-                        shape = RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(150.dp).background(
+                        brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                            listOf(Color(0xFF2E86C1), Color(0xFF123D65), Color(0xFF1D665C))
+                        ),
+                        shape = RoundedCornerShape(20.dp)
+                    ),
+                    contentAlignment = Alignment.Center
+                ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.Psychology, null, tint = Color(0xFFFFD66B), modifier = Modifier.size(72.dp))
                         Text("یادگیری، رشد، زندگی بهتر", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
