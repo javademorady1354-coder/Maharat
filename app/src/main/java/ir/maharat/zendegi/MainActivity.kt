@@ -196,6 +196,20 @@ fun AppScreen(lessons: List<Lesson>) {
                         }
                     }
                     item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(22.dp),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.file_00000000f9f481f4b674b24548e91297),
+                                contentDescription = "تصویر معرفی برنامه مهارت‌های زندگی امروز",
+                                modifier = Modifier.fillMaxWidth().height(205.dp),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                    }
+                    item {
                         OutlinedButton(onClick = { showPlans = true }, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Default.Star, null); Spacer(Modifier.width(8.dp)); Text("مشاهده اشتراک‌ها و قیمت‌ها")
                         }
